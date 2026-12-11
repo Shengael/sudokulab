@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test";
+import { startGame, openPartieMenu, openReflection } from "../browser-game.ts";
+
+test("lit le journal, retrouve la grille et reprend à un message sans effacer l’historique", async ({ page }) => {
+  await startGame(page, 6, "journal-web");
+  const tile = page.getByLabel("Grille de sudoku").getByRole("button", { name: /vide/ }).first();
+  const address = (await tile.getAttribute("aria-label"))!.split(",")[0];
+  const target = page.getByRole("button", { name: new RegExp(`^${address},`) });
+  await target.click();
+  await target.press("n");
+  await target.press("6");
+  await expect(target).toHaveAccessibleName(`${address}, vide, notes 6`);
+  await openReflection(page);
+  await page.getByRole("button", { name: "Ajouter un commentaire", exact: true }).click();
+  const comment = page.getByRole("dialog", { name: "Ajouter un commentaire" });
+  await comment.getByLabel("Piste ou commentaire").fill("Je garde le 6.");
+  await comment.getByRole("button", { name: "Enregistrer le commentaire" }).click();
+  await target.press("c");
+  await target.press("4");
+  await expect(target).toHaveAccessibleName(`${address}, 4`);
+
+  await page.getByRole("button", { name: "Journal", exact: true }).click();
+  const journal = page.getByRole("dialog", { name: "Journal" });
+  const note = journal.getByRole("article").filter({ hasText: `6 ajouté en note en ${address}` });
+  await expect(note.getByRole("img", { name: "Aperçu de la grille" })).toBeVisible();
+  await expect(journal.getByText("Je garde le 6.", { exact: true })).toBeVisible();
+  await note.getByRole("button", { name: "Reprendre ici" }).click();
+  await expect(target).toHaveAccessibleName(`${address}, vide, notes 6`);
+
+  const { state } = await (await page.request.get("/api/sessions/active")).json();
+  const { events } = await (await page.request.get(`/api/sessions/${state.sessionId}/events`)).json();
+  expect(events.at(-1).data.action.type).toBe("RESTORE_STATE");
+  expect(events.some((event: { data: { action?: { type: string } } }) => event.data.action?.type === "PLACE_VALUE")).toBe(true);
+});
+
+test("lit et met en pause la partie sans modifier la grille en cours", async ({ page }) => {
+  await startGame(page, 6, "journal-video");
+  const empty = page.getByLabel("Grille de sudoku").getByRole("button", { name: /vide/ }).first();
+  const address = (await empty.getAttribute("aria-label"))!.split(",")[0];
+  await empty.click();
+  await page.keyboard.press("2");
+  await expect(page.getByRole("button", { name: `${address}, 2` })).toBeVisible();
+  await openPartieMenu(page);
+  await page.getByRole("button", { name: "Rejouer", exact: true }).click();
+  const replay = page.getByRole("region", { name: "Replay", exact: true });
+  const slider = replay.getByRole("slider", { name: "Événement du replay" });
+  const end = await slider.getAttribute("max");
+  await replay.getByRole("combobox", { name: "Vitesse de lecture" }).selectOption("0.5");
+  await replay.getByRole("button", { name: "Lire le replay" }).click();
+  await expect(slider).not.toHaveValue(end!);
+  await replay.getByRole("button", { name: "Pause du replay" }).click();
+  await replay.getByRole("button", { name: "Retour à la partie" }).click();
+  await expect(page.getByRole("button", { name: `${address}, 2` })).toBeVisible();
+});

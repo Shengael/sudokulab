@@ -1,0 +1,18 @@
+services:
+  sudoku:
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SUDOKU_PORT:-3000}:3000"
+    environment:
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:?Configure l’origine HTTPS privée dans .env}"
+      WEB_PASSWORD: "${WEB_PASSWORD:?Configure le mot de passe web dans .env}"
+      MCP_MODE: "${MCP_MODE:-teacher}"
+      MCP_TOKEN: "${MCP_TOKEN:?Configure le jeton MCP dans .env}"
+      DATABASE_PATH: "${DATABASE_PATH:-/data/sudoku.sqlite}"
+    volumes:
+      - sudoku-data:/data
+
+volumes:
+  sudoku-data:

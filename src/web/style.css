@@ -1,0 +1,151 @@
+:root {
+  color: #242a24;
+  background: #f5f3ed;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 16px;
+  --surface: #fffefa;
+  --border: #d3d4c9;
+  --green: #2b5945;
+  --muted: #575e55;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, textarea { font: inherit; }
+button, a, input[type="checkbox"] { touch-action: manipulation; }
+button, input:not([type="checkbox"]), textarea {
+  border: 1px solid var(--border);
+  border-radius: 0.55rem;
+  background: var(--surface);
+  color: inherit;
+}
+button { min-height: 2.75rem; padding: 0.45rem 0.72rem; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--green); }
+button:disabled { opacity: 0.5; cursor: default; }
+button[aria-pressed="true"], .primary { color: #fff; background: var(--green); border-color: var(--green); }
+:focus-visible { outline: 3px solid #197754; outline-offset: 3px; z-index: 1; }
+input:not([type="checkbox"]), textarea { padding: 0.58rem; width: 100%; }
+textarea { resize: vertical; }
+input[type="checkbox"] { width: 1.15rem; height: 1.15rem; accent-color: var(--green); margin: 0; }
+
+.shell { max-width: 62rem; width: 100%; margin: auto; padding: 1.25rem clamp(0.7rem, 3vw, 2rem) 2rem; }
+.masthead { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--border); margin-bottom: 1.25rem; }
+h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(1.7rem, 5vw, 2.5rem); font-weight: normal; }
+h2 { margin: 0; font-size: 1.15rem; }
+.connection { display: flex; align-items: center; gap: 0.35rem; font-size: 0.82rem; color: var(--muted); }
+.indicator { width: 0.52rem; height: 0.52rem; flex: 0 0 auto; border-radius: 50%; background: #438069; }
+.indicator.off { background: #a14336; }
+.small { min-height: 2rem; padding: 0.2rem 0.4rem; }
+.notice, .game-status { border-left: 3px solid #996e36; padding: 0.55rem 0.75rem; background: #f8edda; margin: 0 0 1rem; }
+.workspace { display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 0.56fr); gap: clamp(1.2rem, 4vw, 2.5rem); align-items: start; }
+.game-header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 0.75rem; }
+.clock { font-weight: 650; color: var(--green); font-variant-numeric: tabular-nums; }
+.board { display: grid; border: 2px solid #465447; border-radius: 0.25rem; overflow: hidden; }
+.tile {
+  position: relative; display: grid; place-items: center;
+  aspect-ratio: 1; min-height: 0; min-width: 0; padding: 0;
+  border: 0; border-right: 1px solid #c7cec4; border-bottom: 1px solid #c7cec4;
+  border-radius: 0; color: #215e49; font-weight: 550; font-size: clamp(1.05rem, 3.4vw, 2rem);
+  background: var(--surface); user-select: none;
+}
+.tile.block-left { border-left: 2px solid #465447; }
+.tile.block-top { border-top: 2px solid #465447; }
+.tile.alternate { background: #f3f5ef; }
+.tile.given { color: #252a25; font-weight: 750; }
+.tile.peer { background: #e6efe7; }
+.tile.marked { box-shadow: inset 0 0 0 2px #946317; background: #f9e3a8; }
+.tile.conflict { color: #8d2924; text-decoration: underline wavy; }
+.tile.selected { background: #cee3d5; color: #193b2d; box-shadow: inset 0 0 0 2px #32684d; }
+.tile.selected.conflict { color: #8d2924; }
+.tile:focus-visible { outline-offset: -4px; }
+.notes { width: 94%; height: 92%; display: grid; grid-template-columns: repeat(3, 1fr); align-content: center; font-size: clamp(0.62rem, 1.55vw, 0.91rem); line-height: 1; text-align: center; }
+.notes span { min-height: 1em; }
+.notes .noted { border-radius: 0.2rem; background: #f4cd69; color: #2c200a; font-weight: 800; }
+.mode-row, .buttons { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.mode-row { margin-top: 0.85rem; }
+.mode-row button { flex: 1; }
+.number-pad { display: grid; gap: clamp(0.22rem, 0.8vw, 0.5rem); margin: 0.6rem 0; }
+.number-pad button { padding: 0; font-weight: 650; font-size: 1.15rem; }
+.number-pad button[data-highlighted="true"] { border-color: #946317; background: #f9e3a8; }
+.game-actions button { flex: 1; }
+.panel { display: grid; gap: 1rem; }
+.panel > section { background: var(--surface); border: 1px solid var(--border); border-radius: 0.8rem; padding: 0.95rem; }
+.check { display: flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; }
+.export { color: var(--green); font-weight: 650; }
+.muted { font-size: 0.85rem; color: var(--muted); margin: 0.7rem 0 0; }
+
+@media (max-width: 680px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); }
+  .play { width: 100%; max-width: 32rem; margin: 0 auto; }
+}
+
+.board-shell { position: relative; }
+.reasoning-overlay { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); pointer-events: none; }
+.tile:disabled { opacity: 1; }
+.reasoning-list { display: grid; gap: 0.4rem; margin: 0.5rem 0; padding: 0; list-style: none; }
+.reasoning-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; }
+.reasoning-list p { width: 100%; margin: 0; }
+.reasoning-editor, .replay-controls { display: grid; gap: 0.6rem; margin-top: 0.8rem; }
+.reasoning-editor label, .replay-controls label { display: grid; gap: 0.2rem; }
+.reasoning-fields { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.reasoning-fields label { min-width: 0; flex: 1 1 7rem; }
+.reasoning-editor select, .replay-controls select {
+  max-width: 100%; min-height: 2.5rem; border: 1px solid var(--border); border-radius: 0.55rem; background: var(--surface);
+}
+.teacher-comment { border-left: 3px solid #1d56a1; padding-left: 0.6rem; overflow-wrap: anywhere; }
+.export { display: block; margin-bottom: 0.5rem; }
+
+.site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.75rem; }
+.site-nav a { color: var(--green); font-weight: 650; }
+.masthead { flex-wrap: wrap; }
+.exercise-board { margin-top: 0.7rem; }
+
+.progress ul { padding-left: 1.35rem; }
+.progress li { padding: 0.2rem 0; overflow-wrap: anywhere; }
+.progress a { color: var(--green); }
+.hint { margin: 0.6rem 0; }
+.hint p { margin: 0.35rem 0; }
+.live-status { font-size: 0.73rem; }
+
+.keyboard-settings { margin-top: 0.8rem; }
+.keyboard-settings summary { cursor: pointer; font-weight: 650; }
+.keyboard-bindings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.35rem, 1fr));
+  gap: 0.4rem;
+  margin: 0.65rem 0;
+}
+.keyboard-bindings label { display: grid; gap: 0.25rem; font-size: 0.82rem; }
+.keyboard-bindings input { text-align: center; }
+
+.popup {
+  width: min(30rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  box-sizing: border-box;
+  overflow: auto;
+  padding: clamp(0.85rem, 3vw, 1.25rem);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  color: inherit;
+  background: var(--surface);
+}
+.popup::backdrop { background: #15241b80; }
+.popup-header { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; }
+.popup-fields { display: grid; gap: 0.7rem; }
+.popup-fields label { display: grid; gap: 0.25rem; }
+.popup-fields select { min-height: 2.75rem; width: 100%; }
+.popup-fields details label { margin-top: 0.4rem; }
+.keyboard-commands { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+.hypothesis-details .popup-fields { margin-top: 0.6rem; }
+
+.journal-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.journal-feed { max-height: 65dvh; overflow-y: auto; overflow-anchor: auto; display: grid; align-content: start; gap: 0.75rem; padding: 0.35rem; }
+.journal-message { max-width: 90%; width: fit-content; min-width: 10rem; padding: 0.7rem; border: 1px solid var(--border); border-radius: 0.75rem; background: #f1f3eb; }
+.journal-message.authored { justify-self: end; background: #dcebe1; }
+.journal-message-meta { display: flex; gap: 1rem; justify-content: space-between; color: var(--muted); font-size: 0.82rem; margin-bottom: 0.25rem; }
+.journal-message p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0.35rem 0; }
+.journal-preview { position: relative; display: block; width: min(8rem, 100%); margin: 0.45rem 0; border: 1px solid #526357; }
+
+.journal-preview > svg { display: block; }
+.journal-preview > .reasoning-overlay { inset: 0; width: 100%; height: 100%; }
+.popup-fields label.check { display: flex; }

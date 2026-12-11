@@ -1,0 +1,38 @@
+{
+  "services": {
+    "sudoku": {
+      "build": {},
+      "environment": {
+        "PUBLIC_ORIGIN": "https://sodokulab.valdez.fr",
+        "MCP_ORIGIN": "https://sodokulab-mcp.priv.valdez.fr",
+        "MCP_MODE": "observer",
+        "DATABASE_PATH": "/data/sudoku.sqlite"
+      },
+      "secrets": [
+        "WEB_PROXY_TOKEN",
+        "MCP_TOKEN"
+      ],
+      "volumes": {
+        "sqlite": {
+          "target": "/data",
+          "uid": 1000,
+          "gid": 1000
+        }
+      },
+      "healthcheck": [
+        "node",
+        "-e",
+        "fetch('http://127.0.0.1:3000/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      ]
+    }
+  },
+  "http": {
+    "service": "sudoku",
+    "port": 3000,
+    "healthPath": "/health",
+    "privatePaths": [
+      "/mcp"
+    ],
+    "trustedIngressSecret": "WEB_PROXY_TOKEN"
+  }
+}
