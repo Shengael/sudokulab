@@ -3,9 +3,10 @@ import type { Cell } from "../contracts/game.ts";
 import type { GameView } from "../session/game.ts";
 import { blockIndex, conflictingCells, sharesUnit } from "../sudoku/rules.ts";
 import { arrows } from "./intent.ts";
-import type { useGame } from "./use-game.ts";
+import type { useLocalGame } from "./use-local-game.ts";
+import { symbol } from "../sudoku/sizes.ts";
 
-type Play = ReturnType<typeof useGame>["play"];
+type Play = ReturnType<typeof useLocalGame>["play"];
 const equal = (first: Cell, second: Cell) => first.row === second.row && first.column === second.column;
 const label = ({ row, column }: Cell) => `L${row + 1}C${column + 1}`;
 
@@ -33,7 +34,7 @@ export function Grid({ game, play, readOnly, rovingFocus = false }: {
     : new Set<number>();
   const digits = Array.from({ length: size }, (_, index) => index + 1);
   return (
-    <div ref={board} className="board" role="group" aria-label="Grille de sudoku" style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>
+    <div ref={board} className="board" role="group" aria-label="Grille de sudoku" data-size={size} style={{ gridTemplateColumns: `repeat(${size}, 1fr)` }}>
       {tiles.map((line, row) => line.map(({ value, notes }, column) => {
         const cell = { row, column };
         const given = puzzle.initialGrid[row][column] !== 0;
@@ -52,7 +53,7 @@ export function Grid({ game, play, readOnly, rovingFocus = false }: {
             key={label(cell)}
             type="button"
             className={style}
-            aria-label={`${label(cell)}, ${value ? `${value}${given ? " initial" : ""}` : "vide"}${notes.length ? `, notes ${notes.join(", ")}` : ""}${conflict ? ", conflit" : ""}`}
+            aria-label={`${label(cell)}, ${value ? `${symbol(value)}${given ? " initial" : ""}` : "vide"}${notes.length ? `, notes ${notes.map(symbol).join(", ")}` : ""}${conflict ? ", conflit" : ""}`}
             aria-pressed={selected}
             disabled={readOnly}
             tabIndex={rovingFocus ? (equal(cell, tabCell) ? 0 : -1) : undefined}
@@ -65,9 +66,9 @@ export function Grid({ game, play, readOnly, rovingFocus = false }: {
             } : undefined}
             onClick={(event) => play({ type: "PICK_CELL", cell, extend: event.shiftKey })}
           >
-            {value || (notes.length > 0 && <span className="notes" aria-hidden="true">
+            {value ? symbol(value) : (notes.length > 0 && <span className="notes" aria-hidden="true">
               {digits.map((digit) => <span key={digit} className={highlight === digit && notes.includes(digit) ? "noted" : ""}>
-                {notes.includes(digit) ? digit : ""}
+                {notes.includes(digit) ? symbol(digit) : ""}
               </span>)}
             </span>)}
           </button>

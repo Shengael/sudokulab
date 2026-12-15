@@ -1,7 +1,8 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { z } from "zod";
 import type { answerAttempt, createExercise, createLesson, ExerciseAnswer, ExerciseMode, ExerciseResult, Feedback, startAttempt } from "../../contracts/learning.ts";
-import { buildExercise, exerciseFromPuzzle, exerciseHint, publicExercise, type Exercise } from "../../sudoku/exercises.ts";
+import { buildExercise, exerciseFromPuzzle, exerciseHint, exerciseAnswer, publicExercise, type Exercise } from "../../sudoku/exercises.ts";
+import { defaultExercises, defaultLessons } from "../../learning/catalog.ts";
 import { GameError } from "../errors.ts";
 
 type Lesson = z.infer<typeof createLesson>;
@@ -35,26 +36,13 @@ export function openLearning(db: DatabaseSync, transaction: <T>(work: () => T) =
     }
     return item;
   }
-  const builtins = [
-    { id: "skyscraper-atelier-1", seed: "skyscraper-0", useful: true },
-    { id: "skyscraper-atelier-2", seed: "skyscraper-1", useful: false },
-    { id: "skyscraper-atelier-3", seed: "skyscraper-9", useful: true },
-    { id: "skyscraper-atelier-4", seed: "skyscraper-3", useful: false },
-    { id: "skyscraper-atelier-5", seed: "skyscraper-2", useful: true },
-  ];
   transaction(() => {
-    for (const [index, fixture] of builtins.entries()) {
-      if (get.get(fixture.id)) continue;
-      const exercise = buildExercise(fixture.id, `Skyscraper · Situation ${index + 1}`, [fixture.seed], fixture.useful);
-      if (!exercise) throw new Error(`Invalid exercise fixture: ${fixture.id}`);
-      save("exercise", exercise);
+    for (const exercise of defaultExercises) {
+      if (!get.get(exercise.id)) save("exercise", exercise);
     }
-    if (!get.get("skyscraper-lecon")) save("lesson", {
-      id: "skyscraper-lecon",
-      title: "Repérer un Skyscraper",
-      explanation: "Repère deux lignes où le chiffre n’a que deux positions possibles. Lorsque leurs bases partagent une colonne, au moins un sommet contient le chiffre. Une élimination est possible seulement dans une case qui voit les deux sommets et possède encore ce candidat. Le même raisonnement fonctionne en échangeant lignes et colonnes.",
-      exerciseIds: builtins.map(({ id }) => id),
-    });
+    for (const lesson of defaultLessons) {
+      if (!get.get(lesson.id)) save("lesson", lesson);
+    }
   });
 
   function catalog() {
@@ -80,12 +68,9 @@ export function openLearning(db: DatabaseSync, transaction: <T>(work: () => T) =
       if (journal.some((event) => event.type === "answer")) throw new GameError("attempt_completed", 409, "Tentative terminée.");
       const exercise = load<Exercise>(current.exercise_id, "exercise");
       const level = Math.min(3, journal.length);
-      const useful = exercise.pattern.eliminations.length > 0;
-      const elapsedMs = Math.max(0, clock() - current.started_ms);
-      const result = type === "hint" ? exerciseHint(exercise, Math.min(3, level + 1)) : {
-        correct: command.useful === useful, useful, elapsedMs, hintLevel: level,
-        eliminations: exercise.pattern.eliminations, explanation: exercise.pattern.explanation,
-      } satisfies ExerciseAnswer;
+        const elapsedMs = Math.max(0, clock() - current.started_ms);
+      const result = type === "hint" ? exerciseHint(exercise, Math.min(3, level + 1)) :
+        exerciseAnswer(exercise, command.useful ?? false, level, elapsedMs);
       addEvent.run(id, journal.length + 1, command.commandId, request, type, JSON.stringify(result), clock());
       return result;
     });

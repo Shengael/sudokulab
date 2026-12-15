@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startGame } from "../browser-game.ts";
-import type { GameView } from "../../src/session/game.ts";
+import { readActiveGame, startGame } from "../browser-game.ts";
 
 test("révèle l’indice par étapes puis applique et annule une déduction", async ({ page }) => {
   await startGame(page, 6, "indice");
@@ -12,7 +11,7 @@ test("révèle l’indice par étapes puis applique et annule une déduction", a
     await part.getByRole("button", { name: "Indice suivant" }).click();
     await expect(part.getByText(`Niveau ${level} sur 6`)).toBeVisible();
   }
-  const game = async () => (await (await page.request.get("/api/sessions/active")).json() as { state: GameView }).state;
+  const game = () => readActiveGame(page);
   const before = await game();
   await part.getByRole("button", { name: "Appliquer l’indice" }).click();
   await expect(part.getByRole("button", { name: "Demander un indice" })).toBeVisible();
@@ -38,6 +37,8 @@ test("explique la contradiction à côté de la demande d’indice et efface le 
   await expect(panel.getByRole("status")).toContainText("Deux chiffres identiques");
   await page.reload();
   await expect(panel.getByRole("status")).toContainText("Deux chiffres identiques");
+  const resume = page.getByRole("button", { name: "Reprendre", exact: true });
+  if (await resume.isVisible()) await resume.click();
   await page.getByRole("button", { name: "Effacer", exact: true }).click();
   await expect(panel.getByRole("status")).toHaveCount(0);
   await panel.getByRole("button", { name: "Demander un indice" }).click();

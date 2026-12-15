@@ -36,6 +36,7 @@ export function generateAtDifficulty(size: Puzzle["size"], seed: string, difficu
     return null;
   }
 
+  if (difficulty === "expert") return null;
   const key = `${size}x${rows}`;
   if (!Object.hasOwn(references, key)) return null;
   const catalogue = references[key as keyof typeof references];

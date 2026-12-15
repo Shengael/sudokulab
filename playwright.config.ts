@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:3917";
+const baseURL = "http://127.0.0.1:3917/sudoku-lab/";
 
 export default defineConfig({
   testDir: "./tests",
@@ -12,12 +12,8 @@ export default defineConfig({
     { name: "ui-webkit", testMatch: "ui/**/*.spec.ts", use: { ...devices["iPhone 13 mini"] } },
   ],
   webServer: {
-    command: "node src/server/main.ts",
-    url: `${baseURL}/health`,
-    env: {
-      HOST: "127.0.0.1", PORT: "3917", DATABASE_PATH: ":memory:",
-      MCP_TOKEN: "sudoku-e2e-token-local-only", WEB_PASSWORD: "", PUBLIC_ORIGIN: "",
-    },
+    command: "vite preview --host 127.0.0.1 --port 3917 --strictPort --base /sudoku-lab/",
+    url: baseURL,
     reuseExistingServer: false,
   },
 });

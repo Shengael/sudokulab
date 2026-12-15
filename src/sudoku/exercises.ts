@@ -2,6 +2,7 @@ import { generatePuzzle } from "./generator.ts";
 import { skyscraperPatterns, type Deduction } from "./logic.ts";
 import { solveExact } from "./solver.ts";
 import { structuralCandidates } from "./rules.ts";
+import type { ExerciseAnswer } from "../contracts/learning.ts";
 import type { Puzzle } from "../contracts/game.ts";
 
 export type Exercise = {
@@ -47,4 +48,10 @@ export function exerciseHint(exercise: Exercise, level: number) {
     ...(level >= 2 ? { roofs: [pattern.cells[0], pattern.cells.at(-1)!] } : {}),
     ...(level >= 3 ? { digit: pattern.links[0].from.digit } : {}),
   };
+}
+
+export function exerciseAnswer(exercise: Exercise, guess: boolean, hintLevel: number, elapsedMs: number): ExerciseAnswer {
+  const { eliminations, explanation } = exercise.pattern;
+  const useful = eliminations.length > 0;
+  return { correct: guess === useful, useful, elapsedMs, hintLevel, eliminations, explanation };
 }

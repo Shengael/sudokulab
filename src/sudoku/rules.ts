@@ -2,7 +2,7 @@ export type Geometry = { size: number; blockRows: number; blockColumns: number }
 
 export function validGeometry({ size, blockRows, blockColumns }: Geometry): boolean {
   return [size, blockRows, blockColumns].every((value) => Number.isInteger(value) && value > 0) &&
-    size <= 9 && blockRows * blockColumns === size;
+    size <= 16 && blockRows * blockColumns === size;
 }
 
 export function validGridShape(geometry: Geometry, grid: number[][]): boolean {
@@ -39,16 +39,26 @@ export function conflictingCells(geometry: Geometry, grid: number[][]): Set<numb
 }
 
 export function structuralCandidates(geometry: Geometry, grid: number[][]): number[][][] {
+  const { size } = geometry;
+  const rows = new Uint32Array(size);
+  const columns = new Uint32Array(size);
+  const blocks = new Uint32Array(size);
+  for (const [row, line] of grid.entries()) {
+    for (const [column, value] of line.entries()) {
+      if (!value) continue;
+      const bit = 1 << (value - 1);
+      rows[row] |= bit;
+      columns[column] |= bit;
+      blocks[blockIndex(geometry, row, column)] |= bit;
+    }
+  }
   return grid.map((line, row) => line.map((value, column) => {
     if (value) return [];
-    const used = new Set<number>();
-    for (let otherRow = 0; otherRow < geometry.size; otherRow++) {
-      for (let otherColumn = 0; otherColumn < geometry.size; otherColumn++) {
-        if (sharesUnit(geometry, row, column, otherRow, otherColumn)) {
-          used.add(grid[otherRow][otherColumn]);
-        }
-      }
+    const used = rows[row] | columns[column] | blocks[blockIndex(geometry, row, column)];
+    const digits: number[] = [];
+    for (let available = ((1 << size) - 1) & ~used; available; available &= available - 1) {
+      digits.push(32 - Math.clz32(available & -available));
     }
-    return Array.from({ length: geometry.size }, (_, index) => index + 1).filter((digit) => !used.has(digit));
+    return digits;
   }));
 }
