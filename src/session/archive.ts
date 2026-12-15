@@ -4,14 +4,14 @@ import { validGridShape, conflictingCells } from "../sudoku/rules.ts";
 import { reduceEvent, revisionsAfter, type GameEvent, type GameState } from "./game.ts";
 import { chainInGrid } from "./reasoning.ts";
 
-const tile = z.strictObject({ value: z.number().int().min(0).max(9), notes: z.array(digit).max(9) });
+const tile = z.strictObject({ value: z.number().int().min(0).max(16), notes: z.array(digit).max(16) });
 const mark = cell.extend({ digit });
 const edit = z.strictObject({ cell, before: tile, after: tile });
 const hint = z.strictObject({
   level: z.number().int().min(1).max(6),
   details: z.strictObject({
     zone: chainSchema.shape.units.unwrap().element, digit: digit.optional(), technique: z.enum([
-      "naked_single", "hidden_single", "pointing", "claiming", "skyscraper", "remote_pair",
+      "naked_single", "hidden_single", "pointing", "claiming", "skyscraper", "remote_pair", "naked_pair", "xy_wing",
     ]).optional(),
     name: z.string().optional(), cells: z.array(cell).optional(), links: chainSchema.shape.links,
     explanation: z.string().optional(), targets: z.array(cell).optional(),
@@ -28,9 +28,9 @@ const result = z.discriminatedUnion("outcome", [
   }),
   z.strictObject({
     outcome: z.literal("applied"),
-    edits: z.array(edit).max(81).optional(), historySequence: sequence.optional(),
-    restoredView: z.strictObject({ selection: z.array(cell).max(81), highlight: digit.nullable() }).optional(),
-    completed: z.boolean().optional(), hint: hint.optional(), verifiedEliminations: z.array(mark).max(729).optional(),
+    edits: z.array(edit).max(256).optional(), historySequence: sequence.optional(),
+    restoredView: z.strictObject({ selection: z.array(cell).max(256), highlight: digit.nullable() }).optional(),
+    completed: z.boolean().optional(), hint: hint.optional(), verifiedEliminations: z.array(mark).max(4096).optional(),
   }),
 ]);
 const header = z.strictObject({
@@ -43,8 +43,8 @@ const gameEvent = z.discriminatedUnion("type", [
     data: z.strictObject({
       puzzle: puzzleSchema,
       settings: z.strictObject({ startNotes: z.boolean(), pruneNotes: z.boolean() }).optional(),
-      initialNotes: z.array(z.array(z.array(digit).max(9))).optional(),
-      fork: z.strictObject({ sessionId: z.uuid(), sequence: sequence.min(1), tiles: z.array(z.array(tile)), verifiedEliminations: z.array(mark).max(729).optional() }).optional(),
+      initialNotes: z.array(z.array(z.array(digit).max(16))).optional(),
+      fork: z.strictObject({ sessionId: z.uuid(), sequence: sequence.min(1), tiles: z.array(z.array(tile)), verifiedEliminations: z.array(mark).max(4096).optional() }).optional(),
       imported: z.literal(true).optional(),
     }),
   }),

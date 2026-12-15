@@ -1,33 +1,18 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { describeEvent, elapsedLabel } from "../session/journal.ts";
 import { useTimeline } from "./timeline.ts";
-import type { GameView } from "../session/game.ts";
+import type { GameEvent, GameView } from "../session/game.ts";
 
-type ReplayState = { state: GameView };
-export function useReplay(game: GameView | null) {
+export function useReplay(game: GameView | null, events: GameEvent[]) {
   const [at, setAt] = useState<number | null>(null);
   const [through, setThrough] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
-  const [error, setError] = useState("");
-  const id = game?.sessionId;
-  const { records, error: timelineError } = useTimeline(id, through);
+  const records = useTimeline(through, events);
   const frame = at === null ? undefined : records[at - 1];
-  const entry = new URLSearchParams(location.search).get("at");
-  const autoOpened = useRef(false);
-  useEffect(() => {
-    if (!game || (!entry && !game.imported) || autoOpened.current) return;
-    autoOpened.current = true;
-    const event = !entry || entry === "latest" ? game.sequence : Number(entry);
-    if (!Number.isInteger(event) || event < 1 || event > game.sequence) return;
-    setAt(event);
-    setThrough(game.sequence);
-  }, [game, entry]);
-  const fork = useRef<{ id: string; at: number; commandId: string } | null>(null);
 
   function open(sequence?: number) {
     if (!game) return;
-    setError("");
     setPlaying(false);
     setThrough(game.sequence);
     setAt(sequence ?? game.sequence);
@@ -61,29 +46,9 @@ export function useReplay(game: GameView | null) {
     return () => window.clearTimeout(timer);
   }, [at, frame, playing, records, speed, through]);
 
-  async function createCopy() {
-    if (!id || at === null) return;
-    if (fork.current?.id !== id || fork.current.at !== at) fork.current = { id, at, commandId: crypto.randomUUID() };
-    try {
-      const response = await fetch(`/api/sessions/${id}/forks`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ at, commandId: fork.current.commandId }),
-      });
-      if (!response.ok) throw new Error("Fork failed");
-      const { state } = (await response.json()) as ReplayState;
-      location.assign(`/?session=${state.sessionId}`);
-    } catch {
-      setError("Impossible de créer la copie. Réessaie.");
-    }
-  }
   return {
-    at, through, frame: frame?.state, event: frame?.event, records, error: error || timelineError, open, seek, createCopy,
-    toggle, playing, speed, setSpeed,
-    close() {
-      if (entry || game?.imported) location.assign("/");
-      else { setPlaying(false); setAt(null); setThrough(0); setError(""); }
-    },
+    at, through, frame: frame?.state, event: frame?.event, records, open, seek, toggle, playing, speed, setSpeed,
+    close() { setPlaying(false); setAt(null); setThrough(0); },
   };
 }
 
@@ -92,7 +57,7 @@ export function ReplayControls({ replay, pending, restore }: {
   pending: number;
   restore?: (sequence: number) => void;
 }) {
-  const { at, through, frame, records, event, error } = replay;
+  const { at, through, frame, records, event } = replay;
   const [seconds, setSeconds] = useState("");
   if (at === null) return null;
   const history = records.map(({ event }) => event);
@@ -100,7 +65,6 @@ export function ReplayControls({ replay, pending, restore }: {
   return <section className="replay-controls" aria-label="Replay">
     <div className="buttons">
       <button onClick={replay.close}>Retour à la partie</button>
-      <button onClick={() => void replay.createCopy()} disabled={pending > 0 || !frame}>Créer une copie de cet état</button>
       {restore && at < through &&
         <button onClick={() => restore(at)} disabled={pending > 0 || !frame}>Reprendre ici</button>}
     </div>
@@ -142,6 +106,5 @@ export function ReplayControls({ replay, pending, restore }: {
     </form>
     <p>{at} / {through}{event ? ` · ${elapsedLabel(event.elapsedMs)} · ${describeEvent(event).title}` : ""}</p>
     {frame?.sequence !== at && <p role="status">Reconstruction en cours…</p>}
-    {error && <p role="alert">{error}</p>}
   </section>;
 }

@@ -1,26 +1,26 @@
 import { z } from "zod";
 
-export const digit = z.number().int().min(1).max(9);
-export const size = z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(9)]);
-const cellIndex = z.number().int().min(0).max(8);
+export const digit = z.number().int().min(1).max(16);
+export const size = z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(9), z.literal(16)]);
+const cellIndex = z.number().int().min(0).max(15);
 export const cell = z.strictObject({ row: cellIndex, column: cellIndex });
 export type Cell = z.infer<typeof cell>;
 
-export const difficultySchema = z.enum(["easy", "intermediate", "hard"]);
+export const difficultySchema = z.enum(["easy", "intermediate", "hard", "expert"]);
 export type Difficulty = z.infer<typeof difficultySchema>;
 
 export const puzzleSchema = z.strictObject({
   size,
   blockRows: z.number().int().positive(),
   blockColumns: z.number().int().positive(),
-  initialGrid: z.array(z.array(z.number().int().min(0).max(9))),
+  initialGrid: z.array(z.array(z.number().int().min(0).max(16))),
   seed: z.string().min(1).max(120),
   generatorVersion: z.literal(1),
   difficulty: difficultySchema.optional(),
 });
 export type Puzzle = z.infer<typeof puzzleSchema>;
 
-const targets = z.array(cell).max(81);
+const targets = z.array(cell).max(256);
 const comment = z.string().trim().min(1).max(2000);
 export const sequence = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 const candidate = cell.extend({ digit });
@@ -28,11 +28,11 @@ const link = z.strictObject({
   from: candidate, to: candidate, strength: z.enum(["strong", "weak", "arrow"]),
 });
 export const chainSchema = z.strictObject({
-  candidates: z.array(candidate).max(81).optional(),
-  cells: z.array(cell).max(81).optional(),
-  links: z.array(link).max(81).optional(),
-  units: z.array(z.strictObject({ kind: z.enum(["row", "column", "block"]), index: cellIndex })).max(27).optional(),
-  targets: z.array(candidate.extend({ effect: z.enum(["place", "eliminate"]) })).max(81).optional(),
+  candidates: z.array(candidate).max(256).optional(),
+  cells: z.array(cell).max(256).optional(),
+  links: z.array(link).max(256).optional(),
+  units: z.array(z.strictObject({ kind: z.enum(["row", "column", "block"]), index: cellIndex })).max(48).optional(),
+  targets: z.array(candidate.extend({ effect: z.enum(["place", "eliminate"]) })).max(256).optional(),
   color: z.enum(["green", "purple", "orange", "blue"]).optional(),
 });
 export const hintFailureSchema = z.enum(["hint_unavailable", "hint_conflict", "hint_contradiction", "hint_search_limit"]);
@@ -87,11 +87,11 @@ export const commandSchema = z.strictObject({
 });
 export const newSessionSchema = z.strictObject({
   commandId: z.uuid(),
-  size,
+  size: z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(9)]),
   seed: z.string().trim().min(1).max(120).optional(),
   blockRows: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
   profile: z.literal("logic_challenge").optional(),
-  difficulty: difficultySchema.optional(),
+  difficulty: z.enum(["easy", "intermediate", "hard"]).optional(),
   startNotes: z.boolean().optional(),
 }).refine(({ size, blockRows, profile, difficulty }) =>
   (!profile || (size === 9 && !difficulty)) &&

@@ -13,6 +13,8 @@ const names = {
   claiming: "Claiming",
   skyscraper: "Skyscraper",
   remote_pair: "Paire distante",
+  naked_pair: "Paire nue",
+  xy_wing: "XY-Wing",
 };
 export type Deduction = {
   technique: Technique;
@@ -43,8 +45,17 @@ function unitOf(geometry: Geometry, cell: Cell, kind: Unit["kind"]) {
   if (kind === "column") return cell.column;
   return blockIndex(geometry, cell.row, cell.column);
 }
-function unitMark(geometry: Geometry, locations: Cell[], unit: Unit, digit: number, marks: Candidates) {
-  return locations.filter((cell) => unitOf(geometry, cell, unit.kind) === unit.index && candidatesAt(marks, cell).includes(digit));
+function unitCells({ size, blockRows, blockColumns }: Geometry, { kind, index }: Unit): Cell[] {
+  if (kind === "row") return Array.from({ length: size }, (_, column) => ({ row: index, column }));
+  if (kind === "column") return Array.from({ length: size }, (_, row) => ({ row, column: index }));
+  const firstRow = Math.floor(index / (size / blockColumns)) * blockRows;
+  const firstColumn = (index % (size / blockColumns)) * blockColumns;
+  return Array.from({ length: size }, (_, offset) => ({
+    row: firstRow + Math.floor(offset / blockColumns), column: firstColumn + offset % blockColumns,
+  }));
+}
+function unitMark(geometry: Geometry, unit: Unit, digit: number, marks: Candidates) {
+  return unitCells(geometry, unit).filter((cell) => candidatesAt(marks, cell).includes(digit));
 }
 function proof(
   technique: Technique, cells: Cell[], explanation: string,
@@ -71,7 +82,7 @@ function simple(geometry: Geometry, locations: Cell[], marks: Candidates): Deduc
   const intersections: Deduction[] = [];
   for (const unit of units) {
     for (let digit = 1; digit <= geometry.size; digit++) {
-      const positions = unitMark(geometry, locations, unit, digit, marks);
+      const positions = unitMark(geometry, unit, digit, marks);
       if (positions.length === 1) {
         hidden.push(proof("hidden_single", positions, "Dans cette unité, une seule case accepte ce chiffre.", {
           placements: [{ ...positions[0], digit }], units: [unit],
@@ -83,7 +94,7 @@ function simple(geometry: Geometry, locations: Cell[], marks: Candidates): Deduc
         const index = unitOf(geometry, positions[0], kind);
         if (!positions.every((cell) => unitOf(geometry, cell, kind) === index)) continue;
         const intersection = { kind, index };
-        const eliminations = unitMark(geometry, locations, intersection, digit, marks)
+        const eliminations = unitMark(geometry, intersection, digit, marks)
           .filter((cell) => unitOf(geometry, cell, unit.kind) !== unit.index).map((cell) => ({ ...cell, digit }));
         if (eliminations.length) intersections.push(proof(unit.kind === "block" ? "pointing" : "claiming", positions,
           "Les positions de ce chiffre dans l’unité de départ se trouvent toutes dans l’intersection.",
@@ -101,7 +112,7 @@ export function skyscraperPatterns(geometry: Geometry, marks: Candidates, includ
     const cross = kind === "row" ? "column" : "row";
     for (let digit = 1; digit <= geometry.size; digit++) {
       const pairs = Array.from({ length: geometry.size }, (_, index) =>
-        unitMark(geometry, locations, { kind, index }, digit, marks)).filter(({ length }) => length === 2);
+        unitMark(geometry, { kind, index }, digit, marks)).filter(({ length }) => length === 2);
       for (let a = 0; a < pairs.length; a++) {
         for (let b = a + 1; b < pairs.length; b++) {
           const first = pairs[a];
@@ -162,12 +173,55 @@ function remotePairs(geometry: Geometry, locations: Cell[], marks: Candidates): 
   return results;
 }
 
+function nakedPair(geometry: Geometry, marks: Candidates): Deduction | undefined {
+  for (const kind of ["row", "column", "block"] as const) {
+    for (let index = 0; index < geometry.size; index++) {
+      const unit = { kind, index };
+      const cells = unitCells(geometry, unit);
+      for (const [position, first] of cells.entries()) {
+        const digits = candidatesAt(marks, first);
+        if (digits.length !== 2) continue;
+        const second = cells.slice(position + 1).find((cell) => pairEquals(digits, candidatesAt(marks, cell)));
+        if (!second) continue;
+        const eliminations = cells.filter((cell) => !equal(cell, first) && !equal(cell, second))
+          .flatMap((cell) => digits.filter((digit) => candidatesAt(marks, cell).includes(digit)).map((digit) => ({ ...cell, digit })));
+        if (eliminations.length) return proof("naked_pair", [first, second],
+          "Ces deux cases se partagent les mêmes deux chiffres. Ils peuvent être retirés des autres cases de l’unité.",
+          { units: [unit], eliminations });
+      }
+    }
+  }
+}
+
+function xyWing(geometry: Geometry, locations: Cell[], marks: Candidates): Deduction | undefined {
+  const bivalue = locations.filter((cell) => candidatesAt(marks, cell).length === 2);
+  for (const pivot of bivalue) {
+    const [x, y] = candidatesAt(marks, pivot);
+    const wings = bivalue.filter((cell) => peers(geometry, pivot, cell));
+    for (const left of wings) {
+      const pair = candidatesAt(marks, left);
+      const z = pair.find((digit) => digit !== x && digit !== y);
+      if (!z || !pair.includes(x)) continue;
+      for (const right of wings) {
+        const pair = candidatesAt(marks, right);
+        if (!pair.includes(y) || !pair.includes(z)) continue;
+        const eliminations = locations.filter((cell) => peers(geometry, cell, left) &&
+          peers(geometry, cell, right) && candidatesAt(marks, cell).includes(z)).map((cell) => ({ ...cell, digit: z }));
+        if (eliminations.length) return proof("xy_wing", [pivot, left, right],
+          "Quel que soit le choix au pivot, l’une des deux ailes contient leur candidat commun.",
+          { eliminations });
+      }
+    }
+  }
+}
+
 function deductionsFor(geometry: Geometry, grid: number[][], eliminated: Mark[], deduplicate = true) {
   const locations = cellsIn(geometry);
   const marks = candidateGrid(geometry, grid, eliminated);
   const seen = new Set<string>();
   const result = [
     ...simple(geometry, locations, marks), ...skyscraperPatterns(geometry, marks), ...remotePairs(geometry, locations, marks),
+    ...[nakedPair(geometry, marks), xyWing(geometry, locations, marks)].filter((step) => step !== undefined),
   ].filter((deduction) => {
     const key = JSON.stringify([deduction.technique, deduction.placements, deduction.eliminations]);
     if (deduplicate && seen.has(key)) return false;
@@ -275,7 +329,7 @@ export function progressiveHint(deduction: Deduction, level: number) {
 
 const techniqueLevel: Record<Technique, Difficulty> = {
   naked_single: "easy", hidden_single: "easy", pointing: "intermediate", claiming: "intermediate",
-  skyscraper: "hard", remote_pair: "hard",
+  skyscraper: "hard", remote_pair: "hard", naked_pair: "intermediate", xy_wing: "expert",
 };
 
 export function gradePuzzle(geometry: Geometry, givenGrid: number[][], ceiling: Difficulty = "hard") {
@@ -302,4 +356,33 @@ export function gradePuzzle(geometry: Geometry, givenGrid: number[][], ceiling: 
   }
   const solved = grid.every((line) => line.every(Boolean));
   return { solved, level: solved ? hardest : null, techniques };
+}
+
+// Score the work along a deterministic logical path. Placing all available
+// singles in a round captures how often the player has few places to look.
+export function scoreChallenge(geometry: Geometry, initialGrid: number[][]): number | null {
+  const grid = initialGrid.map((line) => line.slice());
+  const locations = cellsIn(geometry);
+  const eliminated: Mark[] = [];
+  let score = 0;
+  for (let turn = 0; turn < 512; turn++) {
+    if (grid.every((line) => line.every(Boolean))) return score;
+    const marks = candidateGrid(geometry, grid, eliminated);
+    const deductions = simple(geometry, locations, marks);
+    const placements = new Map<number, Mark>();
+    for (const { placements: found } of deductions) {
+      for (const mark of found) placements.set(mark.row * geometry.size + mark.column, mark);
+    }
+    if (placements.size) {
+      score += Math.ceil(12 / placements.size);
+      for (const { row, column, digit } of placements.values()) grid[row][column] = digit;
+      continue;
+    }
+    const next = deductions[0] ?? nakedPair(geometry, marks) ?? skyscraperPatterns(geometry, marks)[0] ??
+      remotePairs(geometry, locations, marks)[0] ?? xyWing(geometry, locations, marks);
+    if (!next) return null;
+    score += { easy: 1, intermediate: 18, hard: 37, expert: 54 }[techniqueLevel[next.technique]];
+    eliminated.push(...next.eliminations);
+  }
+  return null;
 }

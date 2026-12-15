@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startGame, openPartieMenu, openReflection } from "../browser-game.ts";
+import { startGame, openPartieMenu } from "../browser-game.ts";
 
 test("joue sans Maj, remappe une touche et préserve la saisie des commentaires", async ({ page }) => {
   await startGame(page, 6, "clavier");
@@ -33,14 +33,15 @@ test("joue sans Maj, remappe une touche et préserve la saisie des commentaires"
   await expect(restored.getByLabel("Touche pour effacer")).toHaveValue("Supprimer");
   await restored.getByRole("button", { name: "Fermer", exact: true }).click();
 
-  await openReflection(page);
   await page.getByRole("button", { name: "Ajouter un commentaire", exact: true }).click();
   const notes = page.getByRole("dialog", { name: "Ajouter un commentaire", exact: true });
-  const comment = notes.getByLabel("Piste ou commentaire");
+  const comment = notes.getByLabel("Commentaire");
   await comment.press("x");
   await expect(comment).toHaveValue("x");
   await notes.getByRole("button", { name: "Fermer", exact: true }).click();
   await expect(tile).toHaveAccessibleName(`${address}, vide`);
+  const resume = page.getByRole("button", { name: "Reprendre", exact: true });
+  if (await resume.isVisible()) await resume.click();
   await tile.click();
   await tile.press("x");
   await expect(tile).toHaveAccessibleName(`${address}, 1`);

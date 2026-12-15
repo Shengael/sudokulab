@@ -82,12 +82,21 @@ export function openStore(path: string, clock = Date.now) {
     return JSON.parse(row.document as string) as GameEvent;
   }
 
+  // A single committed checkpoint bounds memory and avoids replaying the active journal on each command.
+  let checkpoint: GameState | undefined;
   function load(id: string, at?: number): GameState {
     const latest = head(id);
     if (at !== undefined && (at < 1 || at > latest)) {
       throw new GameError("event_not_found", 404, "Événement introuvable.");
     }
-    return replay(range(id, 0, at ?? latest));
+    const through = at ?? latest;
+    if (checkpoint?.sessionId === id && checkpoint.sequence <= through) {
+      let state = checkpoint;
+      if (state.sequence === through) return state;
+      for (const event of range(id, state.sequence, through)) state = reduceEvent(state, event);
+      return state;
+    }
+    return replay(range(id, 0, through));
   }
 
   function add(event: GameEvent) {
@@ -195,7 +204,7 @@ export function openStore(path: string, clock = Date.now) {
     const action = transaction(() => {
       const existing = previous(command.commandId, request);
       const state = load(id);
-      if (existing) return { event: getEvent(id, existing.sequence), state: gameView(state, clock()) };
+      if (existing) return { event: getEvent(id, existing.sequence), next: state };
       if (state.imported) throw new GameError("archive_read_only", 409, "Cette archive est en lecture seule.");
 
       const writable = activeId() === id || state.forkOf;
@@ -208,14 +217,16 @@ export function openStore(path: string, clock = Date.now) {
       const event = actionEvent(state, command.action, result, source);
       add(event);
       insertCommand.run(command.commandId, request, id, event.sequence);
-      return { event, state: gameView(reduceEvent(state, event), clock()) };
+      return { event, next: reduceEvent(state, event) };
     });
+    if (activeId() === id) checkpoint = action.next;
     publish(id);
-    return action;
+    return { event: action.event, state: gameView(action.next, clock()) };
   }
 
   function board(id: string, at?: number) {
     const state = load(id, at);
+    if (at === undefined && activeId() === id) checkpoint = state;
     const view = gameView(state, at === undefined && !state.imported ? clock() : undefined);
     const structural = structuralCandidates(view.puzzle, view.tiles.map((row) => row.map(({ value }) => value)));
     return {

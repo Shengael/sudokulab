@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openPartieMenu } from "../browser-game.ts";
 
 test("ouvre la leçon Skyscraper, demande un indice et enchaîne deux situations", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await openPartieMenu(page);
   await page.getByRole("link", { name: "Apprendre", exact: true }).click();
   await page.getByRole("button", { name: "Repérer un Skyscraper", exact: true }).click();

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { startGame, openPartieMenu, openReflection } from "../browser-game.ts";
+import { startGame, openPartieMenu, exportGame } from "../browser-game.ts";
 
 test("lit le journal, retrouve la grille et reprend à un message sans effacer l’historique", async ({ page }) => {
   await startGame(page, 6, "journal-web");
@@ -10,10 +10,9 @@ test("lit le journal, retrouve la grille et reprend à un message sans effacer l
   await target.press("n");
   await target.press("6");
   await expect(target).toHaveAccessibleName(`${address}, vide, notes 6`);
-  await openReflection(page);
   await page.getByRole("button", { name: "Ajouter un commentaire", exact: true }).click();
   const comment = page.getByRole("dialog", { name: "Ajouter un commentaire" });
-  await comment.getByLabel("Piste ou commentaire").fill("Je garde le 6.");
+  await comment.getByLabel("Commentaire").fill("Je garde le 6.");
   await comment.getByRole("button", { name: "Enregistrer le commentaire" }).click();
   await target.press("c");
   await target.press("4");
@@ -27,10 +26,9 @@ test("lit le journal, retrouve la grille et reprend à un message sans effacer l
   await note.getByRole("button", { name: "Reprendre ici" }).click();
   await expect(target).toHaveAccessibleName(`${address}, vide, notes 6`);
 
-  const { state } = await (await page.request.get("/api/sessions/active")).json();
-  const { events } = await (await page.request.get(`/api/sessions/${state.sessionId}/events`)).json();
-  expect(events.at(-1).data.action.type).toBe("RESTORE_STATE");
-  expect(events.some((event: { data: { action?: { type: string } } }) => event.data.action?.type === "PLACE_VALUE")).toBe(true);
+  const { events } = await exportGame(page);
+  expect(events.at(-1)).toMatchObject({ type: "ACTION", data: { action: { type: "RESTORE_STATE" } } });
+  expect(events.some((event) => event.type === "ACTION" && event.data.action.type === "PLACE_VALUE")).toBe(true);
 });
 
 test("lit et met en pause la partie sans modifier la grille en cours", async ({ page }) => {

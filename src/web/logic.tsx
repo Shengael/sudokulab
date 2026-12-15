@@ -1,14 +1,12 @@
-import { useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import type { GameView } from "../session/game.ts";
-import type { useGame } from "./use-game.ts";
+import type { useLocalGame } from "./use-local-game.ts";
+import { symbol } from "../sudoku/sizes.ts";
 import type { Chain } from "../contracts/game.ts";
 import { GameIcon } from "./game-icon.tsx";
 
-type Play = ReturnType<typeof useGame>["play"];
+type Play = ReturnType<typeof useLocalGame>["play"];
 const zoneNames = { row: "ligne", column: "colonne", block: "bloc" };
-const judgments: Record<string, string> = {
-  valid: "valide", invalid: "invalide", not_evaluated: "non évaluée", inconsistent_board: "grille insoluble",
-};
 const notation = ({ row, column }: { row: number; column: number }) => `L${row + 1}C${column + 1}`;
 
 export function hintLayer(game: GameView): Chain | null {
@@ -41,7 +39,7 @@ function hintProblem({ reason, cell }: NonNullable<GameView["hintIssue"]>) {
   }
 }
 
-export function HintPanel({ game, play, busy, blockage }: { game: GameView; play: Play; busy: boolean; blockage: ReactNode }) {
+export function HintPanel({ game, play, busy, comment }: { game: GameView; play: Play; busy: boolean; comment: ReactNode }) {
   const hint = game.hint;
   const details = hint?.details;
   return <section className="game-aid" aria-label="Indices logiques">
@@ -52,43 +50,19 @@ export function HintPanel({ game, play, busy, blockage }: { game: GameView; play
             onClick={() => play({ type: "REQUEST_HINT" })}>
           <GameIcon name="hint" />{hint ? "Indice suivant" : "Indice"}
         </button>}
-      {blockage}
+      {comment}
     </div>
     {game.hintIssue && <p className="notice" role="status">{hintProblem(game.hintIssue)}</p>}
     {game.status === "paused" && <p>Reprends la partie pour demander un indice.</p>}
     {hint && details && <div className="hint" aria-live="polite">
       <p>Niveau {hint.level} sur 6</p>
       <p>Observe la {zoneNames[details.zone.kind]} {details.zone.index + 1}
-        {details.digit ? ` et le chiffre ${details.digit}` : ""}.</p>
+        {details.digit ? ` et le chiffre ${symbol(details.digit)}` : ""}.</p>
       {details.name && <p>{details.name}</p>}
       {details.explanation && <p>{details.explanation}</p>}
       {!!details.targets?.length && <p>Cibles {details.targets.map(notation).join(", ")}</p>}
-      {details.placements?.map((mark) => <p key={notation(mark)}>Placer {mark.digit} en {notation(mark)}.</p>)}
-      {details.eliminations?.map((mark) => <p key={`${notation(mark)}-${mark.digit}`}>Éliminer {mark.digit} de {notation(mark)}.</p>)}
+      {details.placements?.map((mark) => <p key={notation(mark)}>Placer {symbol(mark.digit)} en {notation(mark)}.</p>)}
+      {details.eliminations?.map((mark) => <p key={`${notation(mark)}-${symbol(mark.digit)}`}>Éliminer {symbol(mark.digit)} de {notation(mark)}.</p>)}
     </div>}
   </section>;
-}
-
-export function HypothesisValidation({ game, hypothesisId }: { game: GameView; hypothesisId: string }) {
-  const [result, setResult] = useState<{ proof: string; conclusion: string; alternative?: { explanation: string } } | null>(null);
-  const [error, setError] = useState(false);
-  async function check() {
-    try {
-      const response = await fetch(`/api/sessions/${game.sessionId}/hypotheses/${hypothesisId}/validation?at=${game.sequence}`);
-      if (!response.ok) throw new Error("Validation unavailable");
-      setResult(await response.json());
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }
-  return <div className="hint">
-    <button onClick={() => void check()}>Vérifier l’hypothèse</button>
-    {result && <div role="status">
-      <p>Conclusion {judgments[result.conclusion]}.</p>
-      <p>Justification {judgments[result.proof]}.</p>
-      {result.alternative && <p>Autre piste · {result.alternative.explanation}</p>}
-    </div>}
-    {error && <p role="alert">La vérification a échoué.</p>}
-  </div>;
 }

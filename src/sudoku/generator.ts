@@ -20,8 +20,8 @@ export function generatePuzzle(
   size: Puzzle["size"],
   seed: string,
   budget: SearchBudget = { remaining: 150_000 },
-  rows = size === 9 ? 3 : 2,
-  targetGivens = { 4: 6, 6: 16, 8: 27, 9: 32 }[size],
+  rows = size === 16 ? 4 : size === 9 ? 3 : 2,
+  targetGivens = { 4: 6, 6: 16, 8: 27, 9: 32, 16: 140 }[size],
 ): Puzzle | null {
   const geometry = { size, blockRows: rows, blockColumns: size / rows };
   const shuffle = seededShuffle(seed);
