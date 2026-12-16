@@ -314,3 +314,37 @@
 @media (max-width: 380px) {
   .game-aid-buttons > button .game-icon { display: none; }
 }
+
+.technique-back { margin-bottom: 1rem; }
+.technique-phase { margin: 0.6rem 0 0.75rem; font-size: 1rem; color: var(--muted); }
+.technique-workspace .exercise-board { margin-top: 0; }
+.technique-instructions { line-height: 1.5; }
+.technique-instructions > p, .technique-copy > p { margin: 0.55rem 0 0.85rem; }
+.technique-step { color: var(--muted); font-size: 0.875rem; margin: 0.25rem 0; }
+.technique-step + p { margin: 0.4rem 0 0.85rem; }
+.technique-feedback { margin-block: 0.6rem; padding: 0.55rem 0.75rem; background: #e5eee2; border-radius: 0.55rem; }
+.technique-feedback p { margin: 0; }
+.technique-feedback p + p { margin-top: 0.45rem; }
+.technique-instructions .candidate-label { margin-bottom: 0.35rem; font-weight: 650; }
+.candidate-buttons button { min-width: 2.75rem; min-height: 2.75rem; }
+.technique-workspace .reasoning-overlay { pointer-events: none; }
+
+@media (max-width: 720px) {
+  .technique-back { margin-bottom: 0.55rem; }
+  .technique-course .buttons button, .technique-back { min-height: 2.75rem; }
+  .technique-workspace .exercise-board { width: min(100%, 22rem); margin-inline: auto; }
+}
+
+@media (max-width: 720px) and (min-height: 570px) {
+  .library-content:has(.technique-course) { display: flex; overflow: hidden; padding-bottom: 0.4rem; }
+  .technique-course { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .technique-back { align-self: flex-start; }
+  .technique-phase { margin-block: 0.3rem 0.5rem; }
+  .technique-workspace { display: flex; flex-direction: column; align-items: stretch; flex: 1; min-height: 0; gap: 0.35rem; }
+  .technique-workspace .exercise-board { width: min(100%, clamp(13rem, 39dvh, 22rem)); flex: none; }
+  .technique-workspace .technique-instructions { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .technique-copy { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .technique-copy h3 { margin-top: 0.35rem; }
+  .technique-workspace .technique-actions { flex: none; margin: 0; padding-top: 0.3rem; }
+  .technique-actions button { padding-inline: 0.6rem; font-size: 0.875rem; }
+}

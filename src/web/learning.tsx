@@ -1,3 +1,5 @@
+import { mixedPositions, techniqueLessons, type TechniqueLesson } from "../learning/techniques.ts";
+import { MixedTraining, TechniqueCourse } from "./technique-lesson.tsx";
 import { useEffect, useMemo, useState } from "react";
 import type { z } from "zod";
 import type { createLesson, ExerciseAnswer, ExerciseMode } from "../contracts/learning.ts";
@@ -22,6 +24,8 @@ export function Learning() {
   const [selected, setSelected] = useState<string | null>(new URLSearchParams(location.search).get("exercise"));
   const [lesson, setLesson] = useState<Catalog["lessons"][number] | null>(null);
   const [attempt, setAttempt] = useState<Attempt | null>(null);
+  const [technique, setTechnique] = useState<TechniqueLesson | null>(null);
+  const [mixed, setMixed] = useState(false);
   const [fundamental, setFundamental] = useState<typeof fundamentals[number] | null>(null);
   const [libraryTab, setLibraryTab] = useState<"lessons" | "exercises">(() => selected ? "exercises" : "lessons");
   const [lessonIndex, setLessonIndex] = useState<number | null>(null);
@@ -76,7 +80,13 @@ export function Learning() {
     <header className="masthead"><h1>Apprendre</h1><SiteNavigation /></header>
     {error && <p role="alert" className="notice">{error}</p>}
     <div className="library-content">
-      {fundamental ? <Fundamental key={fundamental.id} lesson={fundamental} close={() => setFundamental(null)} /> :
+      {technique ? <TechniqueCourse key={technique.id} lesson={technique} close={() => setTechnique(null)} /> :
+        mixed ? <MixedTraining close={() => setMixed(false)} review={(id) => {
+          setMixed(false);
+          setLibraryTab("lessons");
+          setTechnique(techniqueLessons.find((item) => item.id === id) ?? null);
+        }} /> :
+        fundamental ? <Fundamental key={fundamental.id} lesson={fundamental} close={() => setFundamental(null)} /> :
         attempt && exercise ? <div className="workspace lesson-workspace">
         <section>
           <h2>{exercise.title}</h2>
@@ -102,7 +112,7 @@ export function Learning() {
             {hint && <p role="status">{hint.text}</p>}
             {answer ? <div role="status">
               <h3>{answer.correct ? "Bonne réponse" : "Réponse incorrecte"}</h3>
-              <p>{answer.useful ? "Le chiffre peut être éliminé des cases marquées." : "Aucune case ne réunit les deux conditions."}</p>
+              <p>{answer.useful ? "Les marques indiquent les candidats que tu peux retirer." : "Aucune case ne voit les deux sommets avec ce chiffre encore candidat."}</p>
               <p>{answer.explanation}</p>
             </div> : <div className="buttons">
               <button disabled={busy} onClick={() => void respond(true)}>Une élimination est possible</button>
@@ -129,6 +139,12 @@ export function Learning() {
             </button>)}
           </section>
           <section>
+            <h2>Éliminer des candidats</h2>
+            {techniqueLessons.map((item) => <button className="course-row" aria-label={item.title} key={item.id} onClick={() => setTechnique(item)}>
+              <strong>{item.title}</strong><span>{item.summary}</span>
+            </button>)}
+          </section>
+          <section>
             <h2>Chaînes et éliminations</h2>
             {catalog.lessons.map((item) => <div key={item.id}>
               <button className="course-row" aria-label={item.title} aria-expanded={lesson?.id === item.id} onClick={() => setLesson(lesson?.id === item.id ? null : item)}>
@@ -140,19 +156,28 @@ export function Learning() {
               </div>}
             </div>)}
           </section>
-        </div> : <section className="course-list">
-          <h2>Exercices de reconnaissance</h2>
-          {catalog.exercises.map((item) => <div key={item.id}>
-            <button className="course-row" aria-label={item.title} aria-expanded={selected === item.id} onClick={() => setSelected(selected === item.id ? null : item.id)}>
-              <strong>{item.title}</strong><span>{item.puzzle.size} × {item.puzzle.size}</span>
-            </button>
-            {planned?.id === item.id && <div className="buttons course-preview">
-              <button disabled={busy} onClick={() => void start(planned.id, "recognition")}>Reconnaissance</button>
-              <button disabled={busy} onClick={() => void start(planned.id, "autonomous")}>Autonome</button>
-              <button disabled={busy} onClick={() => void start(planned.id, "speed")}>Chronométré</button>
-            </div>}
-          </div>)}
-        </section>}
+        </div> : <div className="course-list">
+          <section>
+            <h2>Entraînement mixte</h2>
+            <div className="course-preview">
+              <p>{mixedPositions.length} situations pour trouver une élimination. La technique se découvre sur la grille, avec des indices à la demande.</p>
+              <button className="primary" onClick={() => setMixed(true)}>Commencer l’entraînement mixte</button>
+            </div>
+          </section>
+          <section>
+            <h2>Reconnaître un Skyscraper</h2>
+            {catalog.exercises.map((item) => <div key={item.id}>
+              <button className="course-row" aria-label={item.title} aria-expanded={selected === item.id} onClick={() => setSelected(selected === item.id ? null : item.id)}>
+                <strong>{item.title}</strong><span>{item.puzzle.size} × {item.puzzle.size}</span>
+              </button>
+              {planned?.id === item.id && <div className="buttons course-preview">
+                <button disabled={busy} onClick={() => void start(planned.id, "recognition")}>Reconnaissance</button>
+                <button disabled={busy} onClick={() => void start(planned.id, "autonomous")}>Autonome</button>
+                <button disabled={busy} onClick={() => void start(planned.id, "speed")}>Chronométré</button>
+              </div>}
+            </div>)}
+          </section>
+        </div>}
       </>}
     </div>
   </main>;

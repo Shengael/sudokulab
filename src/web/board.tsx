@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Cell } from "../contracts/game.ts";
 import type { GameView } from "../session/game.ts";
 import { blockIndex, conflictingCells, sharesUnit } from "../sudoku/rules.ts";
-import { arrows } from "./intent.ts";
+import { arrows, resolveIntent } from "./intent.ts";
 import type { useLocalGame } from "./use-local-game.ts";
 import { symbol } from "../sudoku/sizes.ts";
 
@@ -10,25 +10,26 @@ type Play = ReturnType<typeof useLocalGame>["play"];
 const equal = (first: Cell, second: Cell) => first.row === second.row && first.column === second.column;
 const label = ({ row, column }: Cell) => `L${row + 1}C${column + 1}`;
 
-export function Grid({ game, play, readOnly, rovingFocus = false }: {
+export function Grid({ game, play, readOnly, rovingFocus = false, focusOnly = false }: {
   game: Pick<GameView, "puzzle" | "tiles" | "selection" | "highlight" | "showConflicts">;
   play: Play;
   readOnly: boolean;
   rovingFocus?: boolean;
+  focusOnly?: boolean;
 }) {
   const { puzzle, tiles, selection, highlight } = game;
   const { size, blockRows, blockColumns } = puzzle;
   const board = useRef<HTMLDivElement>(null);
   const [lastFocus, setLastFocus] = useState<Cell>({ row: 0, column: 0 });
-  const tabCell = selection.at(-1) ?? lastFocus;
+  const tabCell = focusOnly ? lastFocus : selection.at(-1) ?? lastFocus;
 
   useEffect(() => {
     const grid = board.current;
     const cursor = selection.at(-1);
-    if (!grid || !cursor || !grid.contains(document.activeElement)) return;
+    if (focusOnly || !grid || !cursor || !grid.contains(document.activeElement)) return;
     const tile = grid.children.item(cursor.row * size + cursor.column);
     if (tile instanceof HTMLButtonElement && tile !== document.activeElement) tile.focus();
-  }, [selection, size]);
+  }, [focusOnly, selection, size]);
   const conflicts = game.showConflicts
     ? conflictingCells(puzzle, tiles.map((line) => line.map(({ value }) => value)))
     : new Set<number>();
@@ -62,7 +63,16 @@ export function Grid({ game, play, readOnly, rovingFocus = false }: {
               const direction = arrows.find((arrow) => arrow === event.key.toLowerCase());
               if (!direction || event.metaKey || event.ctrlKey || event.altKey) return;
               event.preventDefault();
-              play({ type: "MOVE_SELECTION", direction, extend: event.shiftKey, from: cell });
+              const intent = { type: "MOVE_SELECTION", direction, extend: event.shiftKey, from: cell } as const;
+              if (!focusOnly) {
+                play(intent);
+                return;
+              }
+              const move = resolveIntent(intent, { puzzle, selection: [], inputMode: "value", multiple: false, status: "running" });
+              if (move.type === "SELECT_CELL") {
+                const tile = board.current?.children.item(move.cell.row * size + move.cell.column);
+                if (tile instanceof HTMLButtonElement) tile.focus();
+              }
             } : undefined}
             onClick={(event) => play({ type: "PICK_CELL", cell, extend: event.shiftKey })}
           >
