@@ -11,7 +11,7 @@ export type PlayIntent = Action
   | { type: "MOVE_SELECTION"; direction: Arrow; extend: boolean; from?: Cell }
   | { type: "TOGGLE_CLOCK" };
 
-export function resolveIntent(intent: PlayIntent, game: GameView): Action {
+export function resolveIntent(intent: PlayIntent, game: Pick<GameView, "inputMode" | "selection" | "multiple" | "puzzle" | "status">): Action {
   switch (intent.type) {
     case "USE_DIGIT":
       if (game.inputMode === "highlight" || !game.selection.length) {

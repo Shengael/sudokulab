@@ -14,8 +14,11 @@ const names = {
   skyscraper: "Skyscraper",
   remote_pair: "Paire distante",
   naked_pair: "Paire nue",
+  hidden_pair: "Paire cachée",
+  x_wing: "X-Wing",
   xy_wing: "XY-Wing",
 };
+export const techniqueName = (technique: Technique) => names[technique];
 export type Deduction = {
   technique: Technique;
   placements: Mark[];
@@ -173,7 +176,7 @@ function remotePairs(geometry: Geometry, locations: Cell[], marks: Candidates): 
   return results;
 }
 
-function nakedPair(geometry: Geometry, marks: Candidates): Deduction | undefined {
+function* nakedPairs(geometry: Geometry, marks: Candidates): Generator<Deduction, undefined> {
   for (const kind of ["row", "column", "block"] as const) {
     for (let index = 0; index < geometry.size; index++) {
       const unit = { kind, index };
@@ -185,15 +188,69 @@ function nakedPair(geometry: Geometry, marks: Candidates): Deduction | undefined
         if (!second) continue;
         const eliminations = cells.filter((cell) => !equal(cell, first) && !equal(cell, second))
           .flatMap((cell) => digits.filter((digit) => candidatesAt(marks, cell).includes(digit)).map((digit) => ({ ...cell, digit })));
-        if (eliminations.length) return proof("naked_pair", [first, second],
+        if (eliminations.length) yield proof("naked_pair", [first, second],
           "Ces deux cases se partagent les mêmes deux chiffres. Ils peuvent être retirés des autres cases de l’unité.",
           { units: [unit], eliminations });
       }
     }
   }
+  return undefined;
 }
 
-function xyWing(geometry: Geometry, locations: Cell[], marks: Candidates): Deduction | undefined {
+function hiddenPairs(geometry: Geometry, marks: Candidates): Deduction[] {
+  const results: Deduction[] = [];
+  for (const kind of ["row", "column", "block"] as const) {
+    for (let index = 0; index < geometry.size; index++) {
+      const unit = { kind, index };
+      const pairs = new Map<string, number>();
+      for (let digit = 1; digit <= geometry.size; digit++) {
+        const cells = unitMark(geometry, unit, digit, marks);
+        if (cells.length !== 2) continue;
+        const key = cells.map(({ row, column }) => row * geometry.size + column).join(",");
+        const partner = pairs.get(key);
+        pairs.set(key, digit);
+        if (partner === undefined) continue;
+        const eliminations = cells.flatMap((cell) => candidatesAt(marks, cell)
+          .filter((candidate) => candidate !== partner && candidate !== digit)
+          .map((digit) => ({ ...cell, digit })));
+        if (eliminations.length) results.push(proof("hidden_pair", cells,
+          `Dans cette unité, seuls ces deux emplacements acceptent ${partner} et ${digit}. Retire les autres candidats de ces deux cases.`,
+          { units: [unit], eliminations }));
+      }
+    }
+  }
+  return results;
+}
+
+function xWings(geometry: Geometry, marks: Candidates): Deduction[] {
+  const results: Deduction[] = [];
+  for (const kind of ["row", "column"] as const) {
+    const cross = kind === "row" ? "column" : "row";
+    for (let digit = 1; digit <= geometry.size; digit++) {
+      const pairs = new Map<string, { unit: Unit; cells: Cell[] }[]>();
+      for (let index = 0; index < geometry.size; index++) {
+        const unit = { kind, index };
+        const cells = unitMark(geometry, unit, digit, marks);
+        if (cells.length !== 2) continue;
+        const offsets = cells.map((cell) => unitOf(geometry, cell, cross));
+        const key = offsets.join(",");
+        const aligned = pairs.get(key) ?? [];
+        for (const first of aligned) {
+          const eliminations = offsets.flatMap((offset) => unitMark(geometry, { kind: cross, index: offset }, digit, marks)
+            .filter((cell) => ![first.unit.index, index].includes(unitOf(geometry, cell, kind)))
+            .map((cell) => ({ ...cell, digit })));
+          if (eliminations.length) results.push(proof("x_wing", [...first.cells, ...cells],
+            `Le ${digit} occupe une des deux diagonales. Dans chaque ${cross === "column" ? "colonne" : "ligne"} du rectangle, retire-le en dehors des quatre coins.`,
+            { units: [first.unit, unit], eliminations }));
+        }
+        pairs.set(key, [...aligned, { unit, cells }]);
+      }
+    }
+  }
+  return results;
+}
+
+function* xyWings(geometry: Geometry, locations: Cell[], marks: Candidates): Generator<Deduction, undefined> {
   const bivalue = locations.filter((cell) => candidatesAt(marks, cell).length === 2);
   for (const pivot of bivalue) {
     const [x, y] = candidatesAt(marks, pivot);
@@ -207,12 +264,13 @@ function xyWing(geometry: Geometry, locations: Cell[], marks: Candidates): Deduc
         if (!pair.includes(y) || !pair.includes(z)) continue;
         const eliminations = locations.filter((cell) => peers(geometry, cell, left) &&
           peers(geometry, cell, right) && candidatesAt(marks, cell).includes(z)).map((cell) => ({ ...cell, digit: z }));
-        if (eliminations.length) return proof("xy_wing", [pivot, left, right],
+        if (eliminations.length) yield proof("xy_wing", [pivot, left, right],
           "Quel que soit le choix au pivot, l’une des deux ailes contient leur candidat commun.",
           { eliminations });
       }
     }
   }
+  return undefined;
 }
 
 function deductionsFor(geometry: Geometry, grid: number[][], eliminated: Mark[], deduplicate = true) {
@@ -221,7 +279,8 @@ function deductionsFor(geometry: Geometry, grid: number[][], eliminated: Mark[],
   const seen = new Set<string>();
   const result = [
     ...simple(geometry, locations, marks), ...skyscraperPatterns(geometry, marks), ...remotePairs(geometry, locations, marks),
-    ...[nakedPair(geometry, marks), xyWing(geometry, locations, marks)].filter((step) => step !== undefined),
+    ...nakedPairs(geometry, marks), ...xyWings(geometry, locations, marks),
+    ...hiddenPairs(geometry, marks), ...xWings(geometry, marks),
   ].filter((deduction) => {
     const key = JSON.stringify([deduction.technique, deduction.placements, deduction.eliminations]);
     if (deduplicate && seen.has(key)) return false;
@@ -329,7 +388,8 @@ export function progressiveHint(deduction: Deduction, level: number) {
 
 const techniqueLevel: Record<Technique, Difficulty> = {
   naked_single: "easy", hidden_single: "easy", pointing: "intermediate", claiming: "intermediate",
-  skyscraper: "hard", remote_pair: "hard", naked_pair: "intermediate", xy_wing: "expert",
+  skyscraper: "hard", remote_pair: "hard", naked_pair: "intermediate", hidden_pair: "intermediate",
+  x_wing: "hard", xy_wing: "expert",
 };
 
 export function gradePuzzle(geometry: Geometry, givenGrid: number[][], ceiling: Difficulty = "hard") {
@@ -378,8 +438,8 @@ export function scoreChallenge(geometry: Geometry, initialGrid: number[][]): num
       for (const { row, column, digit } of placements.values()) grid[row][column] = digit;
       continue;
     }
-    const next = deductions[0] ?? nakedPair(geometry, marks) ?? skyscraperPatterns(geometry, marks)[0] ??
-      remotePairs(geometry, locations, marks)[0] ?? xyWing(geometry, locations, marks);
+    const next = deductions[0] ?? nakedPairs(geometry, marks).next().value ?? skyscraperPatterns(geometry, marks)[0] ??
+      remotePairs(geometry, locations, marks)[0] ?? xyWings(geometry, locations, marks).next().value;
     if (!next) return null;
     score += { easy: 1, intermediate: 18, hard: 37, expert: 54 }[techniqueLevel[next.technique]];
     eliminated.push(...next.eliminations);

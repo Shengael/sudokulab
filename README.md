@@ -24,7 +24,7 @@ Sur iPhone, ouvrir l’app une première fois dans Safari, puis l’ajouter à l
 - En 16 × 16, les valeurs vont de **1–9 à A–G**. Le pavé alterne entre **1–8** et **9–G**. **Agrandir** permet de déplacer la grille à l’intérieur de l’écran. Au clavier, les lettres majuscules **A à G** saisissent les valeurs 10 à 16.
 - Le chrono mesure le temps de jeu actif. Il s’arrête lorsque la page passe en arrière-plan ou quand tu mets la partie en pause. Le bouton du chrono reprend le jeu.
 - **Ajouter un commentaire** enregistre un texte, l’état de la grille, la sélection et le temps de jeu via le journal. Le journal permet de revoir ou de reprendre un état précédent. Les notes du joueur, les candidats structurels et les éliminations prouvées restent distincts.
-- **Apprendre** regroupe les exercices et les quatre cours interactifs intégrés, disponibles hors ligne. **Historique** permet de reprendre une ancienne grille et affiche les résultats d’entraînement.
+- **Apprendre** regroupe les cours et exercices hors ligne. Les cours sur les candidats verrouillés, les paires nues et cachées, X-Wing et XY-Wing proposent un exemple guidé, un coup à jouer et une grille d’entraînement. Dans **Exercices**, l’entraînement mixte propose cinq situations sans annoncer la technique. Les indices donnent successivement une zone à examiner, le motif et les éliminations. **Historique** permet de reprendre une ancienne grille et affiche le bilan des essais.
 
 ## Copier, exporter ou partager
 
@@ -36,7 +36,7 @@ Dans **Partie**, sur l’écran de résultat ou depuis une entrée de l’**Hist
 
 ## GitHub Pages
 
-Dans **Settings → Pages**, sélectionner **GitHub Actions** comme source, puis lancer manuellement **Publier la PWA** dans l’onglet **Actions**. Le workflow publie `dist/`. Les chemins relatifs permettent de servir la même compilation à la racine d’un domaine ou sous le chemin du dépôt. Le navigateur stocke les parties indépendamment de l’hébergement statique.
+Dans **Settings → Pages**, sélectionner **GitHub Actions** comme source. Le workflow **Publier la PWA** compile et publie `dist/` à chaque mise à jour de `main`, après la fusion d’une pull request ou lors d’un push direct. Il peut aussi être lancé manuellement depuis l’onglet **Actions**. Les chemins relatifs permettent de servir la même compilation à la racine d’un domaine ou sous le chemin du dépôt. Le navigateur stocke les parties indépendamment de l’hébergement statique.
 
 ## Génération et vérifications
 
