@@ -4,6 +4,7 @@ import { symbol } from "../sudoku/sizes.ts";
 import type { GameEvent, GameView } from "../session/game.ts";
 import { Popup } from "./popup.tsx";
 import { GameIcon } from "./game-icon.tsx";
+import { BlockageTraining } from "./blockage-training.tsx";
 import { useTimeline } from "./timeline.ts";
 
 function Preview({ state }: { state: GameView }) {
@@ -35,6 +36,7 @@ export function Journal({ game, inspect, restore, localEvents }: {
   restore?: (at: number) => void;
 }) {
   const [opened, setOpened] = useState(false);
+  const [training, setTraining] = useState<GameView | null>(null);
   const [all, setAll] = useState(false);
   const [count, setCount] = useState(12);
   const feed = useRef<HTMLDivElement>(null);
@@ -44,7 +46,10 @@ export function Journal({ game, inspect, restore, localEvents }: {
   useEffect(() => {
     if (opened && last && feed.current) feed.current.scrollTop = feed.current.scrollHeight;
   }, [opened, last, all]);
-  return <Popup title="Journal" icon={<GameIcon name="journal" />} onOpenChange={setOpened}>{(close) => <>
+  return <Popup title="Journal" icon={<GameIcon name="journal" />} onOpenChange={(open) => {
+    setOpened(open);
+    if (!open) setTraining(null);
+  }}>{(close) => training ? <BlockageTraining state={training} back={() => setTraining(null)} /> : <>
     <div className="journal-toolbar">
       <label className="check"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> Toutes les actions</label>
       {relevant.length > count && <button onClick={() => setCount((value) => value + 12)}>Afficher les messages précédents</button>}
@@ -59,6 +64,8 @@ export function Journal({ game, inspect, restore, localEvents }: {
           <Preview state={state} />
           <div className="buttons">
             <button onClick={() => { close(); inspect(event.sequence); }}>Voir cet état</button>
+            {event.type === "ACTION" && event.data.action.type === "MARK_STUCK" && event.data.result.outcome === "applied" &&
+              <button onClick={() => setTraining(state)}>S’entraîner depuis ce blocage</button>}
             {restore && event.sequence < game.sequence &&
               <button onClick={() => { close(); restore(event.sequence); }}>Reprendre ici</button>}
           </div>

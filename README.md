@@ -26,6 +26,8 @@ Sur iPhone, ouvrir l’app une première fois dans Safari, puis l’ajouter à l
 - **Ajouter un commentaire** enregistre un texte, l’état de la grille, la sélection et le temps de jeu via le journal. Le journal permet de revoir ou de reprendre un état précédent. Les notes du joueur, les candidats structurels et les éliminations prouvées restent distincts.
 - **Apprendre** regroupe les cours et exercices hors ligne. Les cours sur les candidats verrouillés, les paires nues et cachées, X-Wing et XY-Wing proposent un exemple guidé, un coup à jouer et une grille d’entraînement. Dans **Exercices**, l’entraînement mixte propose cinq situations sans annoncer la technique. Les indices donnent successivement une zone à examiner, le motif et les éliminations. **Historique** permet de reprendre une ancienne grille et affiche le bilan des essais.
 
+Si tu bloques, clique sur **Je suis bloqué** pour garder la position dans le journal. **S’entraîner depuis ce blocage** ouvre une copie où tu peux proposer un coup ou demander des indices. Après le coup, tu peux essayer une autre grille où la même technique est utile. Ce parcours fonctionne hors ligne.
+
 ## Importer une grille depuis une image
 
 **Importer une grille** accepte le collage d’une capture d’écran et les fichiers image. Sur téléphone, **Prendre une photo** propose la caméra si le navigateur la rend disponible. Le prototype lit les chiffres imprimés des grilles classiques 9 × 9. Si le contour proposé ne suit pas la grille, utilise **Replacer les coins** et touche les quatre coins dans l’ordre indiqué.
