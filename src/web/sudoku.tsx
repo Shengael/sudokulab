@@ -308,6 +308,8 @@ export function Sudoku() {
         {!replaying && <HintPanel game={game} play={play} busy={pending > 0}
           comment={<RecordNote key={game.sessionId} play={play} />} />}
         <div className="game-journal">
+          {!replaying && <button disabled={pending > 0} onClick={() => play({ type: "MARK_STUCK" })}>Je suis bloqué</button>}
+          {!replaying && game.lastBlockageSequence === game.sequence && <p role="status">Blocage enregistré dans le journal.</p>}
           <Journal key={view.sessionId} game={view} localEvents={events} inspect={(at) => replay.open(at)} restore={replaying ? undefined : restore} />
         </div>
       </aside>
