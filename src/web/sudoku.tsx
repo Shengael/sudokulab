@@ -9,6 +9,7 @@ import { ReasoningOverlay } from "./reasoning.tsx";
 import { ReplayControls, useReplay } from "./replay.tsx";
 import { arrows } from "./intent.ts";
 import { useLocalGame } from "./use-local-game.ts";
+import { ImageImport } from "./image-import.tsx";
 import { GameSharing } from "./game-sharing.tsx";
 import { SiteNavigation, SudokuMark } from "./navigation.tsx";
 import { keyIntent, loadBindings } from "./keyboard.ts";
@@ -218,6 +219,7 @@ export function Sudoku() {
   const setup = <NewGame key={game?.sessionId} create={create} disabled={loading || creating || pending > 0}
     size={gameSizes.find((size) => size === game?.puzzle.size) ?? 6} difficulty={game?.puzzle.difficulty ?? "easy"}
     notes={game?.startNotes ?? false} />;
+  const imageImport = <ImageImport disabled={loading || creating || pending > 0} openPuzzle={openShared} message={message} />;
   const sharing = game && <GameSharing puzzle={game.puzzle} events={events} disabled={pending > 0}
     elapsedMs={() => game.elapsedMs + (game.timerRunning ? Math.max(0, Date.now() - receivedAt) : 0)} />;
   useKeyboard(replaying || incoming !== null ? undefined : game?.puzzle.size, play, bindings, Boolean(finished));
@@ -230,6 +232,7 @@ export function Sudoku() {
         {game && <>
           <GameSettings game={game} play={play} bindings={bindings} setBindings={setBindings} replaying={replaying} />
           {!replaying && !finished && incoming === null && setup}
+          {!replaying && incoming === null && imageImport}
           {!replaying && <button disabled={pending > 0} onClick={(event) => {
             const menu = event.currentTarget.closest("details");
             if (menu) closePartieMenu(menu);
@@ -252,7 +255,7 @@ export function Sudoku() {
       <h2>Sudoku</h2>
       <p>{loading ? "Recherche de ta partie…" : "Choisis la taille et la difficulté de ta grille."}</p>
       <div className="lobby-actions">
-        {setup}<a className="action-link" href="./?learning=1">Voir les cours</a>
+        {setup}{imageImport}<a className="action-link" href="./?learning=1">Voir les cours</a>
       </div>
     </section> : finished ? <section className="game-lobby game-result">
       <div className="result-mark"><GameIcon name="trophy" /></div>

@@ -1,0 +1,26 @@
+.image-import > p { margin: 0; }
+.image-import-files { display: grid; gap: 0.6rem; }
+.image-import-files input { width: 100%; }
+.image-import-preview { position: relative; width: fit-content; margin-inline: auto; }
+.image-import-preview img { display: block; max-width: 100%; max-height: 45dvh; cursor: crosshair; }
+.image-import-preview svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.image-import-preview polyline { fill: none; stroke: #186d4e; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.image-import-preview circle { fill: #186d4e; stroke: white; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.image-import-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); border: 2px solid currentColor; }
+.image-import-grid input {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0;
+  text-align: center;
+  font-size: 1rem;
+}
+.image-import-grid input:nth-child(9n + 3), .image-import-grid input:nth-child(9n + 6) { border-right: 2px solid currentColor; }
+.image-import-grid input:nth-child(n + 19):nth-child(-n + 27),
+.image-import-grid input:nth-child(n + 46):nth-child(-n + 54) { border-bottom: 2px solid currentColor; }
+.image-import-grid input[data-uncertain="true"] { background: #ffe3a3; color: #382600; }
+.image-import-grid input:focus-visible { z-index: 1; }
